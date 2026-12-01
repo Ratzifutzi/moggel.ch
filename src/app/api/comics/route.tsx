@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
 	const isLoggedIn = !!user;
 
 	const docs = await Comic.find()
-		.select('title permalink titleImage slide1 views createdAt')
+		.select('title permalink titleImage slides views.at createdAt')
 		.sort({ createdAt: -1 })
 		.lean();
 
@@ -15,8 +15,10 @@ export async function GET(req: NextRequest) {
 		_id: String(c._id),
 		title: c.title,
 		permalink: c.permalink,
-		titleImage: c.titleImage || c.slide1.url,
-		slide1: c.slide1,
+		titleImage: c.titleImage || c.slides?.[0]?.url || '',
+		slideCount: c.slides?.length ?? 0,
+		// Kept for clients written when a comic had exactly two slides.
+		slide1: c.slides?.[0],
 		createdAt: c.createdAt,
 		...(isLoggedIn ? { viewCount: c.views?.length ?? 0 } : {}),
 	}));

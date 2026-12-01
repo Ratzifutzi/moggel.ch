@@ -3,6 +3,9 @@ import { model, models, Schema, type Model } from 'mongoose';
 export interface ISlide {
 	url: string;
 	alt: string;
+	/** Pixel size of the image. Missing on slides that are not hosted here. */
+	width?: number;
+	height?: number;
 }
 
 export interface IViewEntry {
@@ -18,8 +21,7 @@ export interface IComic {
 	faviconUrl: string;
 	permalink: string;
 	titleImage: string;
-	slide1: ISlide;
-	slide2: ISlide;
+	slides: ISlide[];
 	meta: string;
 	views: IViewEntry[];
 	desoClicks: number;
@@ -31,6 +33,8 @@ const SlideSchema = new Schema<ISlide>(
 	{
 		url: { type: String, required: true },
 		alt: { type: String, required: true },
+		width: { type: Number },
+		height: { type: Number },
 	},
 	{ _id: false },
 );
@@ -57,8 +61,16 @@ const ComicSchema = new Schema<IComic>(
 			index: true,
 		},
 		titleImage: { type: String, default: '' },
-		slide1: { type: SlideSchema, required: true },
-		slide2: { type: SlideSchema, required: true },
+		// Comics created before slides became a list stored `slide1`/`slide2`;
+		// those get their list at startup (see lib/migrations.ts).
+		slides: {
+			type: [SlideSchema],
+			default: [],
+			validate: {
+				validator: (slides: ISlide[]) => slides.length > 0,
+				message: 'A comic needs at least one slide.',
+			},
+		},
 		meta: { type: String, default: '' },
 		views: { type: [ViewEntrySchema], default: [] },
 		desoClicks: { type: Number, default: 0 },

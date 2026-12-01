@@ -1,6 +1,6 @@
 import Comic from '@/models/Comic';
 import { notFound } from 'next/navigation';
-import ComicView from '@/components/pages/comic-view';
+import ComicView, { toComicViewData } from '@/components/pages/comic-view';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GeneratePresetMetadata } from '@/helper/GenerateMetadata';
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
 	const doc = await Comic.findOne({})
 		.sort({ createdAt: -1 })
-		.select('title description permalink slide1 slide2')
+		.select('title description permalink slides')
 		.lean();
 
 	if (!doc) notFound();
@@ -36,7 +36,7 @@ export default async function Home() {
 				<div className='mt-2 mb-2 w-full border-t-2 border-dotted' />
 			</div>
 
-			<ComicView comic={doc} />
+			<ComicView comic={toComicViewData(doc)} />
 		</>
 	);
 }

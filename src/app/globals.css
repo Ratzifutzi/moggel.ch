@@ -5,6 +5,33 @@
 	src: url("fonts/Chewy-Regular.ttf") format("truetype");
 }
 
+@theme {
+	/* Comic reader: the next card comes up from the stack behind, the
+	   previous one slides back in from the left. */
+	--animate-card-next: card-next 0.26s ease-out;
+	--animate-card-prev: card-prev 0.26s ease-out;
+	--animate-pop-in: pop-in 0.16s ease-out;
+
+	@keyframes card-next {
+		from {
+			opacity: 0;
+			transform: translate(10px, 12px) rotate(3deg) scale(0.985);
+		}
+	}
+	@keyframes card-prev {
+		from {
+			opacity: 0;
+			transform: translate(-32px, 4px) rotate(-3deg);
+		}
+	}
+	@keyframes pop-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px) scale(0.98);
+		}
+	}
+}
+
 @layer base {
 	body {
 		font-family: 'Chewy', sans-serif;

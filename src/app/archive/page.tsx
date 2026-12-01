@@ -7,6 +7,7 @@ import PageUnavailable from '@/components/pages/page-unavailable';
 import SearchForm from './SearchForm';
 import ClearSearchLink from './ClearSearchLink';
 import { PendingProvider, FadeWhilePending } from './PendingContext';
+import { thumbUrl } from '@/lib/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,7 +59,7 @@ export default async function Archive({
 	const currentPage = Math.min(page, totalPages);
 
 	const docs = await Comic.find(filter)
-		.select('title description permalink titleImage slide1 views createdAt')
+		.select('title description permalink titleImage slides views.at createdAt')
 		.sort({ createdAt: -1 })
 		.skip((currentPage - 1) * PAGE_SIZE)
 		.limit(PAGE_SIZE)
@@ -69,7 +70,7 @@ export default async function Archive({
 		title: c.title,
 		description: c.description,
 		permalink: c.permalink,
-		listImageUrl: c.titleImage || c.slide1.url,
+		listImageUrl: thumbUrl(c.titleImage || c.slides?.[0]?.url || ''),
 		viewCount: c.views?.length ?? 0,
 	}));
 

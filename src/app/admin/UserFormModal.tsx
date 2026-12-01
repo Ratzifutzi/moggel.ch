@@ -1,8 +1,8 @@
 'use client';
 
 import Button from '@/components/base/button';
-import RequiredIndicator from '@/components/form/RequiredIndicator';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Field, inputClass, Modal, Notice } from './ui';
 
 export type UserFormValues = {
 	username: string;
@@ -21,6 +21,8 @@ type Props = {
 	onSubmit: (values: UserFormValues) => void;
 };
 
+const FORM_ID = 'user-form';
+
 export default function UserFormModal({
 	title,
 	initial,
@@ -37,113 +39,100 @@ export default function UserFormModal({
 		locked: initial?.locked ?? false,
 	});
 
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') onClose();
-		};
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
-	}, [onClose]);
-
-	const inputClass =
-		'w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50';
-
 	return (
-		<div
-			className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
-			onClick={onClose}
+		<Modal
+			heading={title}
+			onClose={onClose}
+			footer={
+				<>
+					<Button type='button' onClick={onClose} disabled={submitting}>
+						Cancel
+					</Button>
+					<Button
+						type='submit'
+						form={FORM_ID}
+						variant='primary'
+						disabled={submitting}
+					>
+						{submitting ? 'Saving…' : 'Save'}
+					</Button>
+				</>
+			}
 		>
-			<div
-				className='w-full max-w-md rounded-lg bg-white p-5 text-black'
-				onClick={(e) => e.stopPropagation()}
+			<form
+				id={FORM_ID}
+				onSubmit={(e) => {
+					e.preventDefault();
+					onSubmit(values);
+				}}
+				className='flex flex-col gap-3'
 			>
-				<h2 className='mb-3 text-2xl'>{title}</h2>
+				{error && <Notice>{error}</Notice>}
 
-				{error && <p className='mb-3 text-red-500'>{error}</p>}
+				<Field label='Username' htmlFor='username' required>
+					<input
+						id='username'
+						type='text'
+						value={values.username}
+						onChange={(e) =>
+							setValues((v) => ({ ...v, username: e.target.value }))
+						}
+						className={inputClass}
+						disabled={submitting}
+						required
+					/>
+				</Field>
 
-				<form
-					onSubmit={(e) => {
-						e.preventDefault();
-						onSubmit(values);
-					}}
-					className='flex flex-col gap-3'
+				<Field
+					label='Password'
+					htmlFor='password'
+					required={passwordRequired}
+					hint={
+						passwordRequired
+							? 'At least 8 characters.'
+							: 'Leave empty to keep the current password.'
+					}
 				>
-					<div>
-						<label htmlFor='username'>
-							Username <RequiredIndicator />
-						</label>
-						<input
-							id='username'
-							type='text'
-							value={values.username}
-							onChange={(e) =>
-								setValues((v) => ({ ...v, username: e.target.value }))
-							}
-							className={inputClass}
-							disabled={submitting}
-							required
-						/>
-					</div>
+					<input
+						id='password'
+						type='password'
+						value={values.password}
+						onChange={(e) =>
+							setValues((v) => ({ ...v, password: e.target.value }))
+						}
+						className={`${inputClass} font-mono`}
+						disabled={submitting}
+						required={passwordRequired}
+						minLength={passwordRequired ? 8 : undefined}
+					/>
+				</Field>
 
-					<div>
-						<label htmlFor='password'>
-							Password{' '}
-							{passwordRequired ? (
-								<RequiredIndicator />
-							) : (
-								<span className='text-sm text-gray-500'>
-									(leave empty to keep)
-								</span>
-							)}
-						</label>
-						<input
-							id='password'
-							type='password'
-							value={values.password}
-							onChange={(e) =>
-								setValues((v) => ({ ...v, password: e.target.value }))
-							}
-							className={`${inputClass} font-mono`}
-							disabled={submitting}
-							required={passwordRequired}
-							minLength={passwordRequired ? 8 : undefined}
-						/>
-					</div>
+				<label className='flex flex-row items-center gap-2'>
+					<input
+						type='checkbox'
+						checked={values.admin}
+						onChange={(e) =>
+							setValues((v) => ({ ...v, admin: e.target.checked }))
+						}
+						disabled={submitting}
+						className='h-4 w-4 accent-black'
+					/>
+					Admin
+				</label>
 
-					<label className='flex flex-row items-center gap-2'>
-						<input
-							type='checkbox'
-							checked={values.admin}
-							onChange={(e) =>
-								setValues((v) => ({ ...v, admin: e.target.checked }))
-							}
-							disabled={submitting}
-						/>
-						Admin
-					</label>
-
-					<label className='flex flex-row items-center gap-2'>
-						<input
-							type='checkbox'
-							checked={values.locked}
-							onChange={(e) =>
-								setValues((v) => ({ ...v, locked: e.target.checked }))
-							}
-							disabled={submitting}
-						/>
-						Locked
-					</label>
-
-					<div className='mt-2 flex flex-row justify-end gap-2'>
-						<Button type='button' onClick={onClose} disabled={submitting}>
-							Cancel
-						</Button>
-						<Button type='submit' disabled={submitting}>
-							Save
-						</Button>
-					</div>
-				</form>
-			</div>
-		</div>
+				<label className='flex flex-row items-center gap-2'>
+					<input
+						type='checkbox'
+						checked={values.locked}
+						onChange={(e) =>
+							setValues((v) => ({ ...v, locked: e.target.checked }))
+						}
+						disabled={submitting}
+						className='h-4 w-4 accent-black'
+					/>
+					Locked
+				</label>
+			</form>
+		</Modal>
 	);
 }

@@ -13,7 +13,7 @@ export async function GET(
 
 	const doc = await Comic.findOne({ permalink })
 		.select(
-			'title description desoLink faviconUrl permalink titleImage slide1 slide2 meta views desoClicks createdAt',
+			'title description desoLink faviconUrl permalink titleImage slides meta views.at desoClicks createdAt',
 		)
 		.lean();
 
@@ -24,6 +24,8 @@ export async function GET(
 		);
 	}
 
+	const slides = doc.slides ?? [];
+
 	return NextResponse.json({
 		ok: true,
 		comic: {
@@ -33,9 +35,11 @@ export async function GET(
 			desoLink: doc.desoLink,
 			faviconUrl: doc.faviconUrl,
 			permalink: doc.permalink,
-			titleImage: doc.titleImage || doc.slide1.url,
-			slide1: doc.slide1,
-			slide2: doc.slide2,
+			titleImage: doc.titleImage || slides[0]?.url || '',
+			slides,
+			// Kept for clients written when a comic had exactly two slides.
+			slide1: slides[0],
+			slide2: slides[1],
 			meta: doc.meta,
 			createdAt: doc.createdAt,
 			...(isLoggedIn

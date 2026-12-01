@@ -1,9 +1,16 @@
 import GetUser from '@/helper/GetUser';
 import Comic from '@/models/Comic';
 import { comicCreateSchema } from '@/Schemas/ComicForm';
+import {
+	cleanUpImages,
+	countExternalImages,
+	EXTERNAL_IMAGES_FILTER,
+	resolveComicImages,
+} from '@/lib/images';
+import { thumbUrl } from '@/lib/media';
 import { NextRequest, NextResponse } from 'next/server';
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 12;
 
 export async function GET(req: NextRequest) {
 	const user = await GetUser(req);
@@ -20,21 +27,35 @@ export async function GET(req: NextRequest) {
 
 	const total = await Comic.countDocuments();
 	const docs = await Comic.find()
-		.select('title permalink desoLink desoClicks views createdAt')
+		.select(
+			'title permalink desoLink desoClicks views.at slides titleImage faviconUrl createdAt',
+		)
 		.sort({ createdAt: -1 })
 		.skip((page - 1) * PAGE_SIZE)
 		.limit(PAGE_SIZE)
 		.lean();
 
-	const comics = docs.map((c) => ({
-		_id: c._id,
-		title: c.title,
-		permalink: c.permalink,
-		desoLink: c.desoLink,
-		desoClicks: c.desoClicks,
-		viewCount: c.views?.length ?? 0,
-		createdAt: c.createdAt,
-	}));
+	const comics = docs.map((c) => {
+		const cover = c.titleImage || c.slides?.[0]?.url || '';
+		return {
+			_id: c._id,
+			title: c.title,
+			permalink: c.permalink,
+			desoLink: c.desoLink,
+			desoClicks: c.desoClicks,
+			viewCount: c.views?.length ?? 0,
+			slideCount: c.slides?.length ?? 0,
+			coverUrl: cover ? thumbUrl(cover) : '',
+			externalImages: countExternalImages(c),
+			createdAt: c.createdAt,
+		};
+	});
+
+	// Comics (on any page) whose images are still loaded from another website.
+	const external = await Comic.find(EXTERNAL_IMAGES_FILTER)
+		.select('title')
+		.sort({ createdAt: -1 })
+		.lean();
 
 	return NextResponse.json({
 		ok: true,
@@ -43,6 +64,7 @@ export async function GET(req: NextRequest) {
 		total,
 		totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
 		comics,
+		externalComics: external.map((c) => ({ _id: c._id, title: c.title })),
 	});
 }
 
@@ -73,11 +95,24 @@ export async function POST(req: NextRequest) {
 		);
 	}
 
+	const images = await resolveComicImages(parsed.data);
+	if (!images.ok) {
+		return NextResponse.json(
+			{ ok: false, error: images.error },
+			{ status: 400 },
+		);
+	}
+
 	const created = await Comic.create({
 		...parsed.data,
+		slides: images.slides,
+		titleImage: images.titleImage,
+		faviconUrl: images.faviconUrl,
 		views: [],
 		desoClicks: 0,
 	});
+
+	void cleanUpImages();
 
 	return NextResponse.json({ ok: true, comic: { _id: created._id } });
 }

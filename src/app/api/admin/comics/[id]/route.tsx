@@ -1,6 +1,11 @@
 import GetUser from '@/helper/GetUser';
 import Comic from '@/models/Comic';
 import { comicUpdateSchema } from '@/Schemas/ComicForm';
+import {
+	cleanUpImages,
+	comicImageUrls,
+	resolveComicImages,
+} from '@/lib/images';
 import { NextRequest, NextResponse } from 'next/server';
 import { isValidObjectId } from 'mongoose';
 
@@ -25,7 +30,11 @@ export async function GET(
 		);
 	}
 
-	const comic = await Comic.findById(id).lean();
+	const comic = await Comic.findById(id)
+		.select(
+			'title description desoLink faviconUrl permalink titleImage slides meta',
+		)
+		.lean();
 	if (!comic) {
 		return NextResponse.json(
 			{ ok: false, error: 'Comic not found' },
@@ -85,20 +94,29 @@ export async function PATCH(
 		target.permalink = parsed.data.permalink;
 	}
 
+	const previousImages = comicImageUrls(target);
+	const images = await resolveComicImages(parsed.data, target);
+	if (!images.ok) {
+		return NextResponse.json(
+			{ ok: false, error: images.error },
+			{ status: 400 },
+		);
+	}
+
 	if (parsed.data.title !== undefined) target.title = parsed.data.title;
 	if (parsed.data.description !== undefined)
 		target.description = parsed.data.description;
 	if (parsed.data.desoLink !== undefined)
 		target.desoLink = parsed.data.desoLink;
-	if (parsed.data.faviconUrl !== undefined)
-		target.faviconUrl = parsed.data.faviconUrl;
-	if (parsed.data.titleImage !== undefined)
-		target.titleImage = parsed.data.titleImage;
-	if (parsed.data.slide1 !== undefined) target.slide1 = parsed.data.slide1;
-	if (parsed.data.slide2 !== undefined) target.slide2 = parsed.data.slide2;
+	if (images.faviconUrl !== undefined) target.faviconUrl = images.faviconUrl;
+	if (images.titleImage !== undefined) target.titleImage = images.titleImage;
+	if (images.slides !== undefined) target.slides = images.slides;
 	if (parsed.data.meta !== undefined) target.meta = parsed.data.meta;
 
 	await target.save({ validateModifiedOnly: true });
+
+	// Drop the stored images this edit took off the comic.
+	void cleanUpImages(previousImages);
 
 	return NextResponse.json({ ok: true, comic: { _id: target._id } });
 }
@@ -131,6 +149,8 @@ export async function DELETE(
 			{ status: 404 },
 		);
 	}
+
+	void cleanUpImages(comicImageUrls(result));
 
 	return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 
 export type Tab = {
 	hash: string;
@@ -8,29 +8,52 @@ export type Tab = {
 	component: ReactNode;
 };
 
+function subscribeToHash(onChange: () => void) {
+	window.addEventListener('hashchange', onChange);
+	window.addEventListener('popstate', onChange);
+	return () => {
+		window.removeEventListener('hashchange', onChange);
+		window.removeEventListener('popstate', onChange);
+	};
+}
+
 export default function TabContent({ tabs }: { tabs: Tab[] }) {
-	const [activeHash, setActiveHash] = useState<string>(tabs[0]?.hash ?? '');
+	// The open tab lives in the URL (#comics, #users, ...) so it survives a
+	// reload and can be linked to.
+	const hash = useSyncExternalStore(
+		subscribeToHash,
+		() => window.location.hash.replace('#', ''),
+		() => '',
+	);
 
-	useEffect(() => {
-		const updateHash = () => {
-			const hash = window.location.hash.replace('#', '');
-			if (tabs.some((tab) => tab.hash === hash)) {
-				setActiveHash(hash);
-			} else {
-				setActiveHash(tabs[0]?.hash ?? '');
-			}
-		};
+	const activeTab = tabs.find((tab) => tab.hash === hash) ?? tabs[0];
 
-		updateHash();
-		window.addEventListener('hashchange', updateHash);
-		window.addEventListener('popstate', updateHash);
-		return () => {
-			window.removeEventListener('hashchange', updateHash);
-			window.removeEventListener('popstate', updateHash);
-		};
-	}, [tabs]);
+	return (
+		<>
+			<nav
+				aria-label='Admin sections'
+				className='mb-5 flex flex-row flex-wrap gap-2 border-b-2 border-dotted pb-3'
+			>
+				{tabs.map((tab) => {
+					const active = tab === activeTab;
+					return (
+						<a
+							key={tab.hash}
+							href={`#${tab.hash}`}
+							aria-current={active ? 'page' : undefined}
+							className={`rounded-lg border-2 px-4 py-1.5 ${
+								active
+									? 'border-black bg-black text-white'
+									: 'border-dotted bg-white text-black md:hover:bg-gray-100'
+							}`}
+						>
+							{tab.title}
+						</a>
+					);
+				})}
+			</nav>
 
-	const activeTab = tabs.find((tab) => tab.hash === activeHash);
-
-	return <>{activeTab?.component}</>;
+			{activeTab?.component}
+		</>
+	);
 }

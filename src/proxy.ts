@@ -40,7 +40,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-	// Run on every route except static assets, image optimization, and the
-	// public folder. This still covers all pages and most API routes.
-	matcher: ['/((?!_next/static|_next/image|favicon.ico|assets/).*)'],
+	// Run on every route except static assets, image optimization, the public
+	// folder and uploaded images. This still covers all pages and API routes.
+	matcher: ['/((?!_next/static|_next/image|favicon.ico|assets/|media/).*)'],
 };

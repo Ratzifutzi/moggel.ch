@@ -1,21 +1,20 @@
 import NotFound from '@/components/pages/errors/not-found';
 import GetUser from '@/helper/GetUser';
 import Users from './Users';
-import Button from '@/components/base/button';
 import TabContent, { Tab } from './TabContent';
 import Comics from './Comics';
 import Flags from './Flags';
 
 const TABS: Tab[] = [
 	{
-		hash: 'users',
-		title: 'Users',
-		component: <Users />,
-	},
-	{
 		hash: 'comics',
 		title: 'Comics',
 		component: <Comics />,
+	},
+	{
+		hash: 'users',
+		title: 'Users',
+		component: <Users />,
 	},
 	{
 		hash: 'flags',
@@ -32,15 +31,9 @@ export default async function Admin() {
 	}
 
 	return (
-		<>
-			<div className='mb-3 flex flex-row gap-2'>
-				{TABS.map((element) => (
-					<a key={element.hash} href={`#${element.hash}`}>
-						<Button>{element.title}</Button>
-					</a>
-				))}
-			</div>
+		<div className='pb-6'>
+			<h1 className='mb-3 text-3xl'>Admin</h1>
 			<TabContent tabs={TABS} />
-		</>
+		</div>
 	);
 }

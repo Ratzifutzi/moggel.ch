@@ -1,6 +1,6 @@
 import Comic from '@/models/Comic';
 import { notFound } from 'next/navigation';
-import ComicView from '@/components/pages/comic-view';
+import ComicView, { toComicViewData } from '@/components/pages/comic-view';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { permalink } = await params;
 	const doc = await Comic.findOne({ permalink })
-		.select('title description meta titleImage slide1 faviconUrl')
+		.select('title description permalink meta titleImage slides faviconUrl')
 		.lean();
 
 	if (!doc) return { title: 'Comic not found' };
@@ -22,7 +22,8 @@ export async function generateMetadata({
 	const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://moggel.ch';
 	const pageUrl = `${siteUrl}/comic/${doc.permalink ?? permalink}`;
 
-	const rawImage = doc.titleImage || doc.slide1?.url || '';
+	const firstSlide = doc.slides?.[0];
+	const rawImage = doc.titleImage || firstSlide?.url || '';
 	const imageUrl = rawImage
 		? rawImage.startsWith('http')
 			? rawImage
@@ -46,7 +47,7 @@ export async function generateMetadata({
 				? [
 						{
 							url: imageUrl,
-							alt: doc.slide1?.alt || doc.title,
+							alt: firstSlide?.alt || doc.title,
 						},
 					]
 				: undefined,
@@ -69,10 +70,10 @@ export default async function ComicPage({ params }: { params: Params }) {
 	const { permalink } = await params;
 
 	const doc = await Comic.findOne({ permalink })
-		.select('title description permalink slide1 slide2')
+		.select('title description permalink slides')
 		.lean();
 
 	if (!doc) notFound();
 
-	return <ComicView comic={doc} />;
+	return <ComicView comic={toComicViewData(doc)} />;
 }

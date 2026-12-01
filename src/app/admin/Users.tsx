@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import UserFormModal, { type UserFormValues } from './UserFormModal';
 import ConfirmModal from './ConfirmModal';
+import { PlusIcon } from './icons';
+import { Chip, Notice, parseError, Row } from './ui';
 
 type UserRow = {
 	_id: string;
@@ -24,11 +26,6 @@ type UsersResponse = {
 };
 
 type ModalState = { mode: 'create' } | { mode: 'edit'; user: UserRow } | null;
-
-async function parseError(res: Response): Promise<string> {
-	const body = await res.json().catch(() => null);
-	return body?.error ?? 'Request failed';
-}
 
 export default function Users() {
 	const [page, setPage] = useState(1);
@@ -125,72 +122,66 @@ export default function Users() {
 	const submitting = createMutation.isPending || updateMutation.isPending;
 
 	return (
-		<div className='flex flex-col gap-3'>
-			<div>
+		<div className='flex flex-col gap-4'>
+			<div className='flex flex-row items-center justify-between gap-3'>
+				<span className='text-gray-600'>
+					{data.total} {data.total === 1 ? 'user' : 'users'}
+				</span>
 				<Button
+					variant='primary'
 					onClick={() => {
 						setModalError(undefined);
 						setModal({ mode: 'create' });
 					}}
 				>
-					Add User
+					<PlusIcon />
+					New user
 				</Button>
 			</div>
 
 			{deleteMutation.isError && (
-				<p role='alert' className='text-red-500'>
-					{deleteMutation.error.message}
-				</p>
+				<Notice>{deleteMutation.error.message}</Notice>
 			)}
 
-			<table className='w-full border-collapse'>
-				<thead>
-					<tr className='border-b-2 border-dotted text-left'>
-						<th className='py-2'>Username</th>
-						<th className='py-2'>Admin</th>
-						<th className='py-2'>Locked</th>
-						<th className='py-2'>Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					{data.users.map((u) => (
-						<tr key={u._id} className='border-b border-dotted'>
-							<td className='py-2'>{u.username}</td>
-							<td className='py-2'>{u.admin ? 'Yes' : 'No'}</td>
-							<td className='py-2'>{u.locked ? 'Yes' : 'No'}</td>
-							<td className='flex flex-row gap-2 py-2'>
-								<Button
-									onClick={() => {
-										setModalError(undefined);
-										setModal({ mode: 'edit', user: u });
-									}}
-								>
-									Edit
-								</Button>
-								<Button
-									onClick={() => setPendingDelete(u)}
-									disabled={deleteMutation.isPending}
-								>
-									Delete
-								</Button>
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
+			<ul className='flex flex-col gap-3'>
+				{data.users.map((u) => (
+					<Row key={u._id}>
+						<div className='flex min-w-0 flex-1 flex-row flex-wrap items-center gap-2'>
+							<span className='truncate text-lg'>@{u.username}</span>
+							{u.admin && <Chip tone='dark'>Admin</Chip>}
+							{u.locked && <Chip tone='bad'>Locked</Chip>}
+						</div>
+						<div className='flex flex-none flex-row gap-2'>
+							<Button
+								onClick={() => {
+									setModalError(undefined);
+									setModal({ mode: 'edit', user: u });
+								}}
+							>
+								Edit
+							</Button>
+							<Button
+								variant='danger'
+								onClick={() => setPendingDelete(u)}
+								disabled={deleteMutation.isPending}
+							>
+								Delete
+							</Button>
+						</div>
+					</Row>
+				))}
+			</ul>
 
 			<Pagination
 				currentPage={data.page}
 				totalPages={totalPages}
-				summary={`(${data.total} users)`}
 				onPageChange={setPage}
-				className='flex flex-row items-center gap-2'
-				hideOnSinglePage={false}
+				className='flex flex-row items-center justify-center gap-3'
 			/>
 
 			{modal && (
 				<UserFormModal
-					title={modal.mode === 'create' ? 'Add User' : 'Edit User'}
+					title={modal.mode === 'create' ? 'New user' : 'Edit user'}
 					initial={modal.mode === 'edit' ? modal.user : undefined}
 					passwordRequired={modal.mode === 'create'}
 					submitting={submitting}
@@ -205,7 +196,7 @@ export default function Users() {
 
 			{pendingDelete && (
 				<ConfirmModal
-					heading='Delete User'
+					heading='Delete user'
 					message={`Delete user "${pendingDelete.username}"? This cannot be undone.`}
 					confirmLabel='Delete'
 					onCancel={() => setPendingDelete(null)}
