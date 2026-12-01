@@ -268,13 +268,15 @@ export default function Comics() {
 								<p>
 									{plural(external.length, 'comic')} still{' '}
 									{external.length === 1 ? 'loads' : 'load'} images from another
-									website. Copy them over so everything is hosted here.
+									website. Copy them over one comic at a time with its
+									&quot;Copy images&quot; button, or all at once.
 								</p>
 								<Button
 									onClick={() => importExternalImages(external)}
 									className='flex-none self-start whitespace-nowrap sm:self-auto'
+									title='Copy the images of every comic listed here as external.'
 								>
-									{importState ? 'Try again' : 'Copy images'}
+									{external.length === 1 ? 'Copy images' : 'Copy all'}
 								</Button>
 							</div>
 						</Notice>
@@ -330,7 +332,7 @@ export default function Comics() {
 								</div>
 							</div>
 
-							<div className='flex flex-none flex-row gap-2 sm:flex-col'>
+							<div className='flex flex-none flex-row flex-wrap gap-2 sm:flex-col'>
 								<Button
 									onClick={() => openEdit(c._id)}
 									disabled={loadingEditId === c._id}
@@ -338,6 +340,16 @@ export default function Comics() {
 								>
 									{loadingEditId === c._id ? 'Opening…' : 'Edit'}
 								</Button>
+								{c.externalImages > 0 && (
+									<Button
+										onClick={() => importExternalImages([c])}
+										disabled={importState?.running}
+										title='Copy the images of this comic from the other website to Moggel.'
+										className='justify-center whitespace-nowrap'
+									>
+										Copy images
+									</Button>
+								)}
 								<Button
 									variant='danger'
 									onClick={() => setPendingDelete(c)}

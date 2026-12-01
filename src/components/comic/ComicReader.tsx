@@ -104,6 +104,7 @@ export default function ComicReader({ slides }: { slides: ReaderSlide[] }) {
 					height={slide.height}
 					className='h-auto w-full rounded-lg'
 				/>
+				<Caption text={slide.alt} />
 			</div>
 		);
 	}
@@ -130,6 +131,7 @@ export default function ComicReader({ slides }: { slides: ReaderSlide[] }) {
 										loading={i < 2 ? 'eager' : 'lazy'}
 										className='h-auto w-full rounded-lg'
 									/>
+									<Caption text={slide.alt} />
 								</div>
 								<figcaption className='px-2 text-sm text-gray-600'>
 									{pad(i + 1)} / {pad(count)}
@@ -158,8 +160,9 @@ export default function ComicReader({ slides }: { slides: ReaderSlide[] }) {
 		>
 			{/* The padding leaves room for the cards peeking out behind. */}
 			<div className='w-full pt-4 pr-8 pb-8 pl-3'>
-				{/* As wide as the page allows, narrower for upright pages. */}
-				<div className='relative mx-auto w-fit max-w-full'>
+				{/* As wide as the page allows, narrower for upright pages, but
+				    never so narrow that the text below the picture gets cramped. */}
+				<div className='relative mx-auto w-fit max-w-full min-w-[min(100%,22rem)]'>
 					{remaining > 1 && (
 						<div
 							aria-hidden
@@ -210,9 +213,11 @@ export default function ComicReader({ slides }: { slides: ReaderSlide[] }) {
 								width={slide.width}
 								height={slide.height}
 								draggable={false}
-								className='h-auto max-h-[65svh] w-auto max-w-full rounded-lg'
+								className='mx-auto block h-auto max-h-[65svh] w-auto max-w-full rounded-lg'
 							/>
 						</div>
+						{/* Takes the card's width instead of stretching a narrow card. */}
+						<Caption text={slide.alt} className='w-0 min-w-full' />
 					</div>
 
 					<span
@@ -273,6 +278,27 @@ export default function ComicReader({ slides }: { slides: ReaderSlide[] }) {
 
 			<Button onClick={() => setShowAll(true)}>Show all {count} pages</Button>
 		</section>
+	);
+}
+
+/**
+ * The slide's text, written out below it: it often carries part of the story.
+ * Screen readers already get the same text as the image's description.
+ */
+function Caption({
+	text,
+	className = '',
+}: {
+	text: string;
+	className?: string;
+}) {
+	return (
+		<p
+			aria-hidden
+			className={`px-2 pt-2 pb-1 text-center whitespace-pre-line ${className}`}
+		>
+			{text}
+		</p>
 	);
 }
 
