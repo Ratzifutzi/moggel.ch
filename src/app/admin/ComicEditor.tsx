@@ -1,6 +1,11 @@
 'use client';
 
 import Button from '@/components/base/button';
+import {
+	PLATFORM_NAMES,
+	SOCIAL_PLATFORMS,
+	type SocialPlatform,
+} from '@/config/SocialPlatforms';
 import { isHostedImage, thumbUrl } from '@/lib/media';
 import { comicCreateSchema } from '@/Schemas/ComicForm';
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +18,7 @@ import { checkImageFile, uploadImage } from './upload';
 export type ComicFormValues = {
 	title: string;
 	description: string;
-	desoLink: string;
+	socialLinks: { platform: SocialPlatform; url: string }[];
 	faviconUrl: string;
 	permalink: string;
 	titleImage: string;
@@ -31,13 +36,16 @@ type Props = {
 	onSubmit: (values: ComicFormValues) => void;
 };
 
-type TextFields = Omit<ComicFormValues, 'slides'>;
+type TextFields = Omit<ComicFormValues, 'slides' | 'socialLinks'>;
+type LinkFields = Record<SocialPlatform, string>;
 
 const FORM_ID = 'comic-editor-form';
 const PARALLEL_UPLOADS = 3;
 
 let nextSlideKey = 0;
 const newKey = () => `slide-${nextSlideKey++}`;
+
+const linkErrorKey = (platform: SocialPlatform) => `socialLinks.${platform}`;
 
 function slugify(text: string): string {
 	return text
@@ -62,11 +70,20 @@ export default function ComicEditor({
 	const [fields, setFields] = useState<TextFields>({
 		title: initial?.title ?? '',
 		description: initial?.description ?? '',
-		desoLink: initial?.desoLink ?? '',
 		faviconUrl: initial?.faviconUrl ?? '',
 		permalink: initial?.permalink ?? '',
 		titleImage: initial?.titleImage ?? '',
 		meta: initial?.meta ?? '',
+	});
+	// One field per platform; an empty one means the comic is not posted there.
+	const [links, setLinks] = useState<LinkFields>(() => {
+		const byPlatform = Object.fromEntries(
+			SOCIAL_PLATFORMS.map((p) => [p, '']),
+		) as LinkFields;
+		for (const link of initial?.socialLinks ?? []) {
+			byPlatform[link.platform] = link.url;
+		}
+		return byPlatform;
 	});
 	const [slides, setSlides] = useState<SlideItem[]>(() =>
 		(initial?.slides ?? []).map((s) => ({
@@ -106,6 +123,12 @@ export default function ComicEditor({
 		setDirty(true);
 		setFields((f) => ({ ...f, [key]: value }));
 		setErrors((e) => ({ ...e, [key]: '' }));
+	};
+
+	const setLink = (platform: SocialPlatform, url: string) => {
+		setDirty(true);
+		setLinks((l) => ({ ...l, [platform]: url }));
+		setErrors((e) => ({ ...e, [linkErrorKey(platform)]: '' }));
 	};
 
 	const patchSlide = (key: string, patch: Partial<SlideItem>) =>
@@ -217,6 +240,10 @@ export default function ComicEditor({
 	const submit = () => {
 		const values: ComicFormValues = {
 			...fields,
+			socialLinks: SOCIAL_PLATFORMS.map((platform) => ({
+				platform,
+				url: links[platform].trim(),
+			})).filter((l) => l.url),
 			slides: slides.map((s) => ({ url: s.url, alt: s.alt })),
 		};
 
@@ -232,6 +259,9 @@ export default function ComicEditor({
 				if (field === 'slides' && typeof index === 'number') {
 					const slide = slides[index];
 					if (part === 'alt' && slide.status === 'ready') noAlt.add(slide.key);
+				} else if (field === 'socialLinks' && typeof index === 'number') {
+					const key = linkErrorKey(values.socialLinks[index].platform);
+					found[key] ??= issue.message;
 				} else if (typeof field === 'string') {
 					found[field] ??= issue.message;
 				}
@@ -383,25 +413,6 @@ export default function ComicEditor({
 						</Field>
 
 						<Field
-							label='DeSo link'
-							htmlFor='desoLink'
-							required
-							error={errors.desoLink}
-							hint='Where "Continue reading on DeSo" leads.'
-						>
-							<input
-								id='desoLink'
-								type='url'
-								value={fields.desoLink}
-								onChange={(e) => setField('desoLink', e.target.value)}
-								className={inputClass}
-								placeholder='https://'
-								aria-invalid={!!errors.desoLink || undefined}
-								disabled={submitting}
-							/>
-						</Field>
-
-						<Field
 							label='Search description'
 							htmlFor='meta'
 							hint='Shown by search engines and in link previews. Uses the description if empty.'
@@ -414,6 +425,40 @@ export default function ComicEditor({
 								disabled={submitting}
 							/>
 						</Field>
+					</section>
+
+					<section className='flex flex-col gap-3'>
+						<div>
+							<h3 className='text-xl'>Social links</h3>
+							<p className='text-sm text-gray-600'>
+								Each link adds a &quot;Like &amp; comment on …&quot; button
+								below the comic. Leave a platform empty if the comic is not
+								posted there.
+							</p>
+						</div>
+						{SOCIAL_PLATFORMS.map((platform) => {
+							const id = `link-${platform}`;
+							const error = errors[linkErrorKey(platform)];
+							return (
+								<Field
+									key={platform}
+									label={PLATFORM_NAMES[platform]}
+									htmlFor={id}
+									error={error}
+								>
+									<input
+										id={id}
+										type='url'
+										value={links[platform]}
+										onChange={(e) => setLink(platform, e.target.value)}
+										className={inputClass}
+										placeholder='https://'
+										aria-invalid={!!error || undefined}
+										disabled={submitting}
+									/>
+								</Field>
+							);
+						})}
 					</section>
 
 					<section className='flex flex-col gap-3'>

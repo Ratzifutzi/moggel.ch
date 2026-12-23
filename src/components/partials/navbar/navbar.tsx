@@ -34,11 +34,6 @@ const Navbar = async ({}: React.PropsWithChildren) => {
 			TargetPath: '/about',
 		},
 		{
-			IconPath: '/assets/images/navbar/Menu_DeSo_Icon.png',
-			TextPath: '/assets/images/navbar/Menu_DeSo_Text.png',
-			TargetPath: '/deso',
-		},
-		{
 			IconPath: '/assets/images/navbar/Menu_Account_Icon.png',
 			TextPath: '/assets/images/navbar/Menu_Account_Text.png',
 			TargetPath: '/account',

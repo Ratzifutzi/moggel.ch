@@ -13,7 +13,7 @@ export async function GET(
 
 	const doc = await Comic.findOne({ permalink })
 		.select(
-			'title description desoLink faviconUrl permalink titleImage slides meta views.at desoClicks createdAt',
+			'title description socialLinks faviconUrl permalink titleImage slides meta views.at createdAt',
 		)
 		.lean();
 
@@ -25,6 +25,8 @@ export async function GET(
 	}
 
 	const slides = doc.slides ?? [];
+	const socialLinks = doc.socialLinks ?? [];
+	const deso = socialLinks.find((l) => l.platform === 'deso');
 
 	return NextResponse.json({
 		ok: true,
@@ -32,7 +34,13 @@ export async function GET(
 			_id: String(doc._id),
 			title: doc.title,
 			description: doc.description,
-			desoLink: doc.desoLink,
+			socialLinks: socialLinks.map((l) => ({
+				platform: l.platform,
+				url: l.url,
+				...(isLoggedIn ? { clicks: l.clicks ?? 0 } : {}),
+			})),
+			// Kept for clients written when a comic linked to DeSo only.
+			desoLink: deso?.url ?? '',
 			faviconUrl: doc.faviconUrl,
 			permalink: doc.permalink,
 			titleImage: doc.titleImage || slides[0]?.url || '',
@@ -45,7 +53,7 @@ export async function GET(
 			...(isLoggedIn
 				? {
 						viewCount: doc.views?.length ?? 0,
-						desoClicks: doc.desoClicks,
+						desoClicks: deso?.clicks ?? 0,
 					}
 				: {}),
 		},

@@ -32,7 +32,7 @@ export async function GET(
 
 	const comic = await Comic.findById(id)
 		.select(
-			'title description desoLink faviconUrl permalink titleImage slides meta',
+			'title description socialLinks faviconUrl permalink titleImage slides meta',
 		)
 		.lean();
 	if (!comic) {
@@ -42,7 +42,16 @@ export async function GET(
 		);
 	}
 
-	return NextResponse.json({ ok: true, comic });
+	return NextResponse.json({
+		ok: true,
+		comic: {
+			...comic,
+			socialLinks: (comic.socialLinks ?? []).map((l) => ({
+				platform: l.platform,
+				url: l.url,
+			})),
+		},
+	});
 }
 
 export async function PATCH(
@@ -106,8 +115,16 @@ export async function PATCH(
 	if (parsed.data.title !== undefined) target.title = parsed.data.title;
 	if (parsed.data.description !== undefined)
 		target.description = parsed.data.description;
-	if (parsed.data.desoLink !== undefined)
-		target.desoLink = parsed.data.desoLink;
+	if (parsed.data.socialLinks !== undefined) {
+		// A platform that stays linked keeps its clicks, even with a new link.
+		const clicks = new Map(
+			target.socialLinks.map((l) => [l.platform, l.clicks]),
+		);
+		target.socialLinks = parsed.data.socialLinks.map((l) => ({
+			...l,
+			clicks: clicks.get(l.platform) ?? 0,
+		}));
+	}
 	if (images.faviconUrl !== undefined) target.faviconUrl = images.faviconUrl;
 	if (images.titleImage !== undefined) target.titleImage = images.titleImage;
 	if (images.slides !== undefined) target.slides = images.slides;

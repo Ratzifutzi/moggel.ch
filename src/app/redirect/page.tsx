@@ -1,7 +1,13 @@
 import Comic from '@/models/Comic';
 import { redirect } from 'next/navigation';
 
-type SearchParams = Promise<{ permalink?: string | string[] }>;
+type SearchParams = Promise<{
+	permalink?: string | string[];
+	platform?: string | string[];
+}>;
+
+const first = (value?: string | string[]) =>
+	Array.isArray(value) ? value[0] : value;
 
 export default async function RedirectPage({
 	searchParams,
@@ -9,24 +15,35 @@ export default async function RedirectPage({
 	searchParams: SearchParams;
 }) {
 	const params = await searchParams;
-	const raw = params.permalink;
-	const permalink = Array.isArray(raw) ? raw[0] : raw;
+	const permalink = first(params.permalink);
+	const platform = first(params.platform);
 
 	if (!permalink) {
 		redirect('/');
 	}
 
-	const comic = await Comic.findOneAndUpdate(
-		{ permalink },
-		{ $inc: { desoClicks: 1 } },
-		{ new: true },
-	)
-		.select('desoLink')
-		.lean();
+	const comic = await Comic.findOne({ permalink }).select('socialLinks').lean();
 
 	if (!comic) {
 		redirect('/');
 	}
 
-	redirect(comic.desoLink);
+	// Links from before there were several platforms name none: they lead to
+	// the first one, which is DeSo for every comic from that time.
+	const links = comic.socialLinks ?? [];
+	const link =
+		platform === undefined
+			? links[0]
+			: links.find((l) => l.platform === platform);
+
+	if (!link) {
+		redirect(`/comic/${encodeURIComponent(permalink)}`);
+	}
+
+	await Comic.updateOne(
+		{ _id: comic._id, 'socialLinks.platform': link.platform },
+		{ $inc: { 'socialLinks.$.clicks': 1 } },
+	);
+
+	redirect(link.url);
 }

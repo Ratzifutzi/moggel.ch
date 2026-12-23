@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
 	const doc = await Comic.findOne({})
 		.sort({ createdAt: -1 })
-		.select('title description permalink slides')
+		.select('title description permalink slides socialLinks')
 		.lean();
 
 	if (!doc) notFound();

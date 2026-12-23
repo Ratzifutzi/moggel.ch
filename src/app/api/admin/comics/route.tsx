@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 	const total = await Comic.countDocuments();
 	const docs = await Comic.find()
 		.select(
-			'title permalink desoLink desoClicks views.at slides titleImage faviconUrl createdAt',
+			'title permalink socialLinks views.at slides titleImage faviconUrl createdAt',
 		)
 		.sort({ createdAt: -1 })
 		.skip((page - 1) * PAGE_SIZE)
@@ -41,8 +41,11 @@ export async function GET(req: NextRequest) {
 			_id: c._id,
 			title: c.title,
 			permalink: c.permalink,
-			desoLink: c.desoLink,
-			desoClicks: c.desoClicks,
+			socialLinks: (c.socialLinks ?? []).map((l) => ({
+				platform: l.platform,
+				url: l.url,
+				clicks: l.clicks ?? 0,
+			})),
 			viewCount: c.views?.length ?? 0,
 			slideCount: c.slides?.length ?? 0,
 			coverUrl: cover ? thumbUrl(cover) : '',
@@ -108,8 +111,8 @@ export async function POST(req: NextRequest) {
 		slides: images.slides,
 		titleImage: images.titleImage,
 		faviconUrl: images.faviconUrl,
+		socialLinks: parsed.data.socialLinks.map((l) => ({ ...l, clicks: 0 })),
 		views: [],
-		desoClicks: 0,
 	});
 
 	void cleanUpImages();

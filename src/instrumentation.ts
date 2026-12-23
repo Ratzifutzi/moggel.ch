@@ -47,6 +47,20 @@ export async function register() {
 		}
 
 		//////////////////////////////////////////////////////
+		// Comics: turn the DeSo link of older comics into `socialLinks`.
+		// Never fatal: a comic that could not be converted shows no links.
+		if (errors.length === 0) {
+			try {
+				const { migrateDesoLinks } = await import('./lib/migrations');
+				await migrateDesoLinks(logger);
+			} catch (err) {
+				logger.error(
+					`Comics: could not convert old comics to the social link list (${err instanceof Error ? err.message : String(err)}).`,
+				);
+			}
+		}
+
+		//////////////////////////////////////////////////////
 		// Accounts (better-auth): copies legacy users, creates the admin user.
 		// Never fatal: if it can't start, the site keeps serving and only
 		// login and account management are unavailable.

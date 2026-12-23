@@ -2,6 +2,7 @@
 
 import Button from '@/components/base/button';
 import Pagination from '@/components/base/pagination';
+import { PLATFORM_NAMES, type SocialPlatform } from '@/config/SocialPlatforms';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import ComicEditor, { type ComicFormValues } from './ComicEditor';
@@ -13,8 +14,7 @@ type ComicRow = {
 	_id: string;
 	title: string;
 	permalink: string;
-	desoLink: string;
-	desoClicks: number;
+	socialLinks: { platform: SocialPlatform; url: string; clicks: number }[];
 	viewCount: number;
 	slideCount: number;
 	coverUrl: string;
@@ -319,7 +319,11 @@ export default function Comics() {
 								<div className='flex flex-row flex-wrap gap-1'>
 									<Chip>{plural(c.slideCount, 'slide')}</Chip>
 									<Chip>{plural(c.viewCount, 'view')}</Chip>
-									<Chip>{plural(c.desoClicks, 'DeSo click')}</Chip>
+									{c.socialLinks.map((l) => (
+										<Chip key={l.platform}>
+											{plural(l.clicks, `${PLATFORM_NAMES[l.platform]} click`)}
+										</Chip>
+									))}
 									<Chip>{formatDate(c.createdAt)}</Chip>
 									{c.externalImages > 0 && (
 										<Chip

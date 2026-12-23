@@ -70,7 +70,7 @@ export default async function ComicPage({ params }: { params: Params }) {
 	const { permalink } = await params;
 
 	const doc = await Comic.findOne({ permalink })
-		.select('title description permalink slides')
+		.select('title description permalink slides socialLinks')
 		.lean();
 
 	if (!doc) notFound();
