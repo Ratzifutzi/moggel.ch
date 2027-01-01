@@ -20,6 +20,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
 	return (
 		<html lang='en'>
+			<head>
+				<link rel='me' href='https://riftn.com/moggel' />
+			</head>
 			<body>
 				<Script
 					src='https://captcha.hyper-tech.ch/widget/js/privatecaptcha.js'
