@@ -16,9 +16,10 @@ type Log = {
 	error: (message: string) => unknown;
 };
 
-// better-auth 1.7's Mongo adapter doesn't create these indexes. The names and
-// options match what better-auth generates (`<collection>_<field>_uidx|idx`),
-// so a later version that starts creating them makes identical calls.
+// better-auth's Mongo adapter creates these indexes too (since 1.7.21), but in
+// the background and without reporting failures here. The names match, so the
+// calls are identical except for `username`: better-auth adds a partial filter
+// there. Every user has a username, so either variant works (see ensureIndex).
 // Deliberately no TTL index on session.expiresAt: an index better-auth might
 // add there later with different options would make every session write fail.
 const INDEXES = [
@@ -34,10 +35,40 @@ const INDEXES = [
 	},
 ] as const;
 
+// MongoDB's IndexOptionsConflict and IndexKeySpecsConflict.
+const INDEX_CONFLICT_CODES: unknown[] = [85, 86];
+
 const ADMIN_USERNAME = 'admin';
 
 function errorMessage(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
+}
+
+/** Create an index, accepting an existing one on the same field that does the same job. */
+async function ensureIndex({
+	collection,
+	field,
+	unique,
+}: (typeof INDEXES)[number]): Promise<void> {
+	const target = getDb().collection(collection);
+
+	try {
+		await target.createIndex(
+			{ [field]: 1 },
+			{ name: `${collection}_${field}_${unique ? 'uidx' : 'idx'}`, unique },
+		);
+	} catch (err) {
+		const { code } = err as { code?: unknown };
+		if (!INDEX_CONFLICT_CODES.includes(code)) throw err;
+
+		const key = JSON.stringify({ [field]: 1 });
+		const existing = await target.indexes();
+		const equivalent = existing.some(
+			(index) =>
+				JSON.stringify(index.key) === key && (index.unique ?? false) === unique,
+		);
+		if (!equivalent) throw err;
+	}
 }
 
 /**
@@ -59,14 +90,7 @@ export async function prepareAuth(log: Log): Promise<void> {
 	};
 
 	await step('creating indexes', async () => {
-		for (const { collection, field, unique } of INDEXES) {
-			await db
-				.collection(collection)
-				.createIndex(
-					{ [field]: 1 },
-					{ name: `${collection}_${field}_${unique ? 'uidx' : 'idx'}`, unique },
-				);
-		}
+		for (const index of INDEXES) await ensureIndex(index);
 	});
 
 	await step('removing expired sessions', async () => {
